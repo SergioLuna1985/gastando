@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FamilySummary } from '../components/organisms/FamilySummary';
+import { ReportExpenseList } from '../components/organisms/ReportExpenseList';
 import { api } from '../lib/api';
 import { ErrorText } from '../components/atoms/ErrorText';
 import { todayInBuenosAires } from '../lib/format';
@@ -62,6 +63,7 @@ export function FamilyPage() {
             {validYear && family.isLoading && <p>Cargando…</p>}
             {validYear && family.data && <FamilySummary data={family.data} totalLabel="Total del período" />}
             {validYear && grouping && family.data?.historical && <section className="space-y-4"><h2 className="text-xl font-bold">Total histórico de la agrupación</h2><FamilySummary data={family.data.historical} totalLabel="Total de todos los meses" /></section>}
+            {validYear && family.data && <ReportExpenseList expenses={family.data.expenses} />}
           </div>;
 
 }

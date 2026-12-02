@@ -29,14 +29,14 @@ export const listFamilyExpenses = async (c: Context<AppEnv>) => {
   const conditions = [];
   if (selectedUser) conditions.push(eq(expenses.userId, selectedUser));
   if (parsedGrouping?.success) conditions.push(eq(expenses.groupingId, parsedGrouping.data));
-  const rows = await db.select({ categoryId: expenses.categoryId, category: categories.name, amount: expenses.amount }).from(expenses).innerJoin(categories, eq(expenses.categoryId, categories.id)).where(and(...conditions, gte(expenses.expenseDate, start), lt(expenses.expenseDate, end)));
-  const summarize = (items: typeof rows) => {
+  const rows = await db.select(expenseSelection).from(expenses).innerJoin(categories, eq(expenses.categoryId, categories.id)).innerJoin(user, eq(expenses.userId, user.id)).leftJoin(groupings, eq(expenses.groupingId, groupings.id)).where(and(...conditions, gte(expenses.expenseDate, start), lt(expenses.expenseDate, end))).orderBy(desc(expenses.expenseDate), desc(expenses.id));
+  const summarize = (items: { categoryId: number; category: string; amount: number }[]) => {
     const totals = new Map<number, { category: string; amount: number }>();
     for (const row of items) { const previous = totals.get(row.categoryId); totals.set(row.categoryId, { category: row.category, amount: (previous?.amount || 0) + row.amount }); }
     return { total: items.reduce((sum, row) => sum + row.amount, 0), categories: [...totals.values()].sort((a, b) => b.amount - a.amount) };
   };
   const historical = parsedGrouping?.success ? summarize(await db.select({ categoryId: expenses.categoryId, category: categories.name, amount: expenses.amount }).from(expenses).innerJoin(categories, eq(expenses.categoryId, categories.id)).where(and(...conditions))) : undefined;
-  return c.json({ ...summarize(rows), period, month, year, start, end, historical });
+  return c.json({ ...summarize(rows), expenses: rows, period, month, year, start, end, historical });
 };
 
 export const createExpense = async (c: Context<AppEnv>) => {
